@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#d6001c" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Benfica Savings — Férias</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181c24;
+      --card-hover: #1f2430;
+      --border: #2a3040;
+      --red: #e30613;
+      --red-dark: #a6040e;
+      --green: #16a34a;
+      --amber: #f59e0b;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 1.5rem; font-weight: 800; }
+    .brand span { color: var(--muted); font-size: 0.9rem; }
+    .btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-red { background: var(--red); border-color: var(--red); }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .stat-label { color: var(--muted); font-size: 0.85rem; margin-bottom: 6px; }
+    .stat-value { font-size: 1.8rem; font-weight: 800; }
+    .stat-sub { color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
+    .text-green { color: #4ade80; }
+    .text-amber { color: #fbbf24; }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--red); border-color: var(--red); color: #fff; }
+
+    .config-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .config-bar input {
+      width: 60px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 8px;
+      border-radius: 8px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .comp-section { margin-bottom: 26px; }
+    .comp-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+    .comp-title { font-size: 1.15rem; font-weight: 700; color: #fff; }
+    .comp-subtotal { font-size: 0.9rem; color: var(--muted); }
+
+    .match-list { display: flex; flex-direction: column; gap: 8px; }
+    .match-row {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .match-row.paid { border-left: 4px solid var(--green); opacity: 0.85; }
+    .match-row.unpaid { border-left: 4px solid var(--amber); }
+    .match-row.scheduled { border-left: 4px solid var(--border); opacity: 0.7; }
+
+    .match-info { display: flex; flex-direction: column; gap: 4px; }
+    .match-line { font-size: 1.05rem; font-weight: 700; }
+    .match-meta { font-size: 0.82rem; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+    .badge-pen {
+      background: #2e2412;
+      color: #fbbf24;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .pay-btn {
+      min-width: 125px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .pay-btn.is-paid { background: #14532d; color: #86efac; }
+    .pay-btn.is-unpaid { background: var(--amber); color: #111827; }
+    .pay-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .season-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .season-tab {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .season-tab.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: var(--bg);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div>
+        <h1>🦅 Benfica Savings</h1>
+        <span id="epocaLabel">A carregar...</span>
+      </div>
+    </div>
+    <button class="btn" onclick="carregarJogos()">↻ Atualizar</button>
+  </header>
+
+  <nav class="season-tabs" id="seasonTabs"></nav>
+
+  <section class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total Acumulado</div>
+      <div class="stat-value" id="statTotal">0€</div>
+      <div class="stat-sub" id="statGolos">0 golos marcados</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Já Pago</div>
+      <div class="stat-value text-green" id="statPago">0€</div>
+      <div class="stat-sub" id="statPagoPessoa">0€ por pessoa</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Por Pagar</div>
+      <div class="stat-value text-amber" id="statPorPagar">0€</div>
+      <div class="stat-sub" id="statPorPagarPessoa">0€ por pessoa</div>
+    </div>
+  </section>
+
+  <section class="controls">
+    <div class="tabs">
+      <button class="tab active" onclick="mudarFiltro('TERMINADO', this)">Terminados</button>
+      <button class="tab" onclick="mudarFiltro('POR_PAGAR', this)">Por Pagar</button>
+      <button class="tab" onclick="mudarFiltro('PAGO', this)">Pagos</button>
+      <button class="tab" onclick="mudarFiltro('AGENDADO', this)">Próximos Jogos</button>
+    </div>
+    <div class="config-bar">
+      <label>€/golo: <input type="number" id="cfgEuro" min="0" step="0.5" value="2" onchange="guardarConfig()" /></label>
+      <label>Pessoas: <input type="number" id="cfgPessoas" min="1" step="1" value="4" onchange="guardarConfig()" /></label>
+    </div>
+  </section>
+
+  <main id="listaJogos">A carregar jogos...</main>
+
+  <script>
+    const SUPABASE_URL = "https://jdkcyyipbgodggeomopm.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_aswy_j14Gb1mbCzR_FFXgQ_C3cHOa2u";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    function obterEpocaAtual() {
+      const hoje = new Date();
+      const anoInicio = hoje.getMonth() >= 6 ? hoje.getFullYear() : hoje.getFullYear() - 1;
+      return `${anoInicio}/${String(anoInicio + 1).slice(-2)}`;
+    }
+
+    let todosJogos = [];
+    let filtroAtual = "TERMINADO";
+    let epocaSelecionada = obterEpocaAtual();
+    let euroPorGolo = parseFloat(localStorage.getItem("slb_euro")) || 2;
+    let numPessoas = parseInt(localStorage.getItem("slb_pessoas")) || 4;
+
+    document.getElementById("cfgEuro").value = euroPorGolo;
+    document.getElementById("cfgPessoas").value = numPessoas;
+
+    function atualizarHeaderEpoca() {
+      const texto = epocaSelecionada === "TODAS"
+        ? "Histórico Total · Férias"
+        : `Época ${epocaSelecionada} · Férias`;
+      document.getElementById("epocaLabel").textContent = texto;
+    }
+
+    function mudarEpoca(epoca) {
+      epocaSelecionada = epoca;
+      atualizarHeaderEpoca();
+      renderizarEpocas();
+      renderizar();
+    }
+
+    function renderizarEpocas() {
+      const epocasUnicas = [...new Set(todosJogos.map(j => j.epoca).filter(Boolean))]
+        .sort((a, b) => b.localeCompare(a));
+
+      if (epocasUnicas.length && epocaSelecionada !== "TODAS" && !epocasUnicas.includes(epocaSelecionada)) {
+        epocaSelecionada = epocasUnicas[0];
+        atualizarHeaderEpoca();
+      }
+
+      const opcoes = [...epocasUnicas, "TODAS"];
+      document.getElementById("seasonTabs").innerHTML = opcoes.map(ep => `
+        <button class="season-tab ${epocaSelecionada === ep ? "active" : ""}" onclick="mudarEpoca('${ep}')">
+          ${ep === "TODAS" ? "Histórico Total" : ep}
+        </button>
+      `).join("");
+    }
+
+    function guardarConfig() {
+      euroPorGolo = parseFloat(document.getElementById("cfgEuro").value) || 0;
+      numPessoas = parseInt(document.getElementById("cfgPessoas").value) || 1;
+      localStorage.setItem("slb_euro", euroPorGolo);
+      localStorage.setItem("slb_pessoas", numPessoas);
+      renderizar();
+    }
+
+    function mudarFiltro(filtro, btn) {
+      filtroAtual = filtro;
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      btn.classList.add("active");
+      renderizar();
+    }
+
+    function formatarData(iso) {
+      const d = new Date(iso);
+      return d.toLocaleDateString("pt-PT", { day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    function formatarLinhaNotes(jogo, valor) {
+      const casa = jogo.em_casa ? "Benfica" : jogo.adversario;
+      const fora = jogo.em_casa ? jogo.adversario : "Benfica";
+      if (jogo.estado === "AGENDADO") {
+        return `${casa} x ${fora}`;
+      }
+      const gCasa = jogo.em_casa ? jogo.golos_benfica : jogo.golos_adversario;
+      const gFora = jogo.em_casa ? jogo.golos_adversario : jogo.golos_benfica;
+      return `${casa} x ${fora} = ${gCasa} x ${gFora} = ${valor}€`;
+    }
+
+    async function carregarJogos() {
+      atualizarHeaderEpoca();
+      const { data, error } = await db
+        .from("jogos")
+        .select("*")
+        .order("data_jogo", { ascending: true });
+
+      if (error) {
+        document.getElementById("listaJogos").innerHTML = `<p>Erro ao carregar: ${error.message}</p>`;
+        return;
+      }
+      todosJogos = data || [];
+      renderizarEpocas();
+      renderizar();
+    }
+
+    async function alternarPago(id, estadoAtual) {
+      const novoEstado = !estadoAtual;
+      const jogo = todosJogos.find(j => j.id === id);
+      if (jogo) jogo.pago = novoEstado;
+      renderizar();
+
+      const { error } = await db
+        .from("jogos")
+        .update({ pago: novoEstado })
+        .eq("id", id);
+
+      if (error) {
+        alert("Erro ao guardar no Supabase: " + error.message);
+        if (jogo) jogo.pago = estadoAtual;
+        renderizar();
+      }
+    }
+
+    function renderizar() {
+      const valorGoloTotal = euroPorGolo * numPessoas;
+      const jogosDaEpoca = epocaSelecionada === "TODAS"
+        ? todosJogos
+        : todosJogos.filter(j => j.epoca === epocaSelecionada);
+
+      const terminados = jogosDaEpoca.filter(j => j.estado === "TERMINADO");
+
+      const totalGolos = terminados.reduce((acc, j) => acc + (j.golos_benfica || 0), 0);
+      const totalEuros = totalGolos * valorGoloTotal;
+      const pagoEuros = terminados.filter(j => j.pago).reduce((acc, j) => acc + (j.golos_benfica || 0) * valorGoloTotal, 0);
+      const porPagarEuros = totalEuros - pagoEuros;
+
+      document.getElementById("statTotal").textContent = `${totalEuros}€`;
+      document.getElementById("statGolos").textContent = `${totalGolos} golos (${valorGoloTotal}€/golo)`;
+      document.getElementById("statPago").textContent = `${pagoEuros}€`;
+      document.getElementById("statPagoPessoa").textContent = `${(pagoEuros / numPessoas).toFixed(2).replace(".00", "")}€ por pessoa`;
+      document.getElementById("statPorPagar").textContent = `${porPagarEuros}€`;
+      document.getElementById("statPorPagarPessoa").textContent = `${(porPagarEuros / numPessoas).toFixed(2).replace(".00", "")}€ por pessoa`;
+
+      let filtrados = jogosDaEpoca;
+      if (filtroAtual === "TERMINADO") filtrados = terminados;
+      else if (filtroAtual === "POR_PAGAR") filtrados = terminados.filter(j => !j.pago && j.golos_benfica > 0);
+      else if (filtroAtual === "PAGO") filtrados = terminados.filter(j => j.pago);
+      else if (filtroAtual === "AGENDADO") filtrados = jogosDaEpoca.filter(j => j.estado !== "TERMINADO");
+
+      if (!filtrados.length) {
+        document.getElementById("listaJogos").innerHTML = `<p style="color:var(--muted)">Sem jogos nesta vista.</p>`;
+        return;
+      }
+
+      // Agrupar por competição
+      const grupos = {};
+      for (const j of filtrados) {
+        if (!grupos[j.competicao]) grupos[j.competicao] = [];
+        grupos[j.competicao].push(j);
+      }
+
+      let html = "";
+      for (const [comp, jogos] of Object.entries(grupos)) {
+        const subEuros = jogos
+          .filter(j => j.estado === "TERMINADO")
+          .reduce((acc, j) => acc + (j.golos_benfica || 0) * valorGoloTotal, 0);
+
+        html += `<section class="comp-section">
+          <div class="comp-header">
+            <div class="comp-title">${comp}</div>
+            <div class="comp-subtotal">${jogos.length} jogos · ${subEuros}€</div>
+          </div>
+          <div class="match-list">`;
+
+        for (const j of jogos) {
+          const valor = (j.golos_benfica || 0) * valorGoloTotal;
+          const rowClass = j.estado !== "TERMINADO" ? "scheduled" : (j.pago ? "paid" : "unpaid");
+          const linha = formatarLinhaNotes(j, valor);
+
+          html += `<div class="match-row ${rowClass}">
+            <div class="match-info">
+              <div class="match-line">${linha}</div>
+              <div class="match-meta">
+                <span>${formatarData(j.data_jogo)}</span>
+                ${j.teve_penaltis ? `<span class="badge-pen">Penáltis ignorados</span>` : ""}
+              </div>
+            </div>
+            ${j.estado === "TERMINADO" ? `
+              <button class="pay-btn ${j.pago ? "is-paid" : "is-unpaid"}" onclick="alternarPago(${j.id}, ${j.pago})">
+                ${j.pago ? "✓ Pago" : "Por Pagar"}
+              </button>` : `<span style="color:var(--muted);font-size:0.85rem">Agendado</span>`}
+          </div>`;
+        }
+        html += `</div></section>`;
+      }
+
+      document.getElementById("listaJogos").innerHTML = html;
+    }
+
+    carregarJogos();
+  </script>
+</body>
+</html>

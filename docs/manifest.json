@@ -1,0 +1,16 @@
+{
+  "name": "Mealheiro Benfica — Férias",
+  "short_name": "Mealheiro SLB",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1115",
+  "theme_color": "#d6001c",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "https://media.slbenfica.pt/-/media/benficadp/images/team-logos/2026_sl_benfica-futebol.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
