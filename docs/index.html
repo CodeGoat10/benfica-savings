@@ -122,6 +122,19 @@
     .comp-title { font-size: 1.15rem; font-weight: 700; color: #fff; }
     .comp-subtotal { font-size: 0.9rem; color: var(--muted); }
 
+    .comp-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
     .match-list { display: flex; flex-direction: column; gap: 8px; }
     .match-row {
       background: var(--card);
@@ -400,7 +413,42 @@
         return;
       }
 
-      // Agrupar por competição
+      // Vista dos próximos jogos: ordem cronológica crescente + tag de competição
+      if (filtroAtual === "AGENDADO") {
+        const proximosOrdenados = [...filtrados].sort(
+          (a, b) => new Date(a.data_jogo) - new Date(b.data_jogo)
+        );
+
+        let html = `<section class="comp-section">
+          <div class="comp-header">
+            <div class="comp-title">Próximos Jogos</div>
+            <div class="comp-subtotal">${proximosOrdenados.length} jogos</div>
+          </div>
+          <div class="match-list">`;
+
+        for (const j of proximosOrdenados) {
+          const valor = (j.golos_benfica || 0) * valorGoloTotal;
+          const linha = formatarLinhaNotes(j, valor);
+          const tagComp = j.competicao ? `<span class="comp-tag">${j.competicao}</span>` : "";
+
+          html += `<div class="match-row scheduled">
+            <div class="match-info">
+              <div class="match-line">${linha}</div>
+              <div class="match-meta">
+                <span>${formatarData(j.data_jogo)}</span>
+                ${tagComp}
+              </div>
+            </div>
+            <span style="color:var(--muted);font-size:0.85rem">Agendado</span>
+          </div>`;
+        }
+
+        html += `</div></section>`;
+        document.getElementById("listaJogos").innerHTML = html;
+        return;
+      }
+
+      // Agrupar por competição (Terminados, Por Pagar, Pagos, Todos)
       const grupos = {};
       for (const j of filtrados) {
         if (!grupos[j.competicao]) grupos[j.competicao] = [];
