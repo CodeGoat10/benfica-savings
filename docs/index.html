@@ -194,7 +194,7 @@
         <span id="epocaLabel">A carregar...</span>
       </div>
     </div>
-    <button class="btn" onclick="carregarJogos()">↻ Atualizar</button>
+    <button class="btn" id="btnAtualizar" onclick="sincronizarEAtualizar()">↻ Atualizar</button>
   </header>
 
   <nav class="season-tabs" id="seasonTabs"></nav>
@@ -328,6 +328,27 @@
       todosJogos = data || [];
       renderizarEpocas();
       renderizar();
+    }
+
+    async function sincronizarEAtualizar() {
+      const btn = document.getElementById("btnAtualizar");
+      btn.disabled = true;
+      btn.textContent = "⏳ A sincronizar...";
+
+      try {
+        const { error } = await db.functions.invoke("trigger-sync");
+        if (error) throw error;
+
+        // Aguarda ~25s para o GitHub Actions correr o Python e atualizar o Supabase
+        btn.textContent = "⏳ A atualizar jogos...";
+        await new Promise(resolve => setTimeout(resolve, 25000));
+      } catch (e) {
+        console.error("Erro ao disparar sync:", e);
+      } finally {
+        await carregarJogos();
+        btn.textContent = "↻ Atualizar";
+        btn.disabled = false;
+      }
     }
 
     async function alternarPago(id, estadoAtual) {
