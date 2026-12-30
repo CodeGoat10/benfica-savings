@@ -319,7 +319,7 @@
       const { data, error } = await db
         .from("jogos")
         .select("*")
-        .order("data_jogo", { ascending: true });
+        .order("data_jogo", { ascending: false });
 
       if (error) {
         document.getElementById("listaJogos").innerHTML = `<p>Erro ao carregar: ${error.message}</p>`;
@@ -407,8 +407,21 @@
         grupos[j.competicao].push(j);
       }
 
+      function prioridadeCompeticao(comp) {
+        const c = (comp || "").toLowerCase();
+        if (c.includes("liga portugal") || c === "liga" || c.includes("liga bwin")) return 1;
+        if (c.includes("europeia") || c.includes("champions") || c.includes("liga europa")) return 2;
+        if (c.includes("amig") || c.includes("eusébio")) return 4;
+        return 3; // Taça de Portugal, Taça da Liga, Supertaça, Mundial de Clubes, etc.
+      }
+
+      const gruposOrdenados = Object.entries(grupos).sort(([compA], [compB]) => {
+        const diff = prioridadeCompeticao(compA) - prioridadeCompeticao(compB);
+        return diff !== 0 ? diff : compA.localeCompare(compB);
+      });
+
       let html = "";
-      for (const [comp, jogos] of Object.entries(grupos)) {
+      for (const [comp, jogos] of gruposOrdenados) {
         const subEuros = jogos
           .filter(j => j.estado === "TERMINADO")
           .reduce((acc, j) => acc + (j.golos_benfica || 0) * valorGoloTotal, 0);
