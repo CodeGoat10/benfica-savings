@@ -336,7 +336,7 @@
       btn.textContent = "⏳ A sincronizar...";
 
       try {
-        const { error } = await db.functions.invoke("trigger-sync");
+        const { error } = await db.functions.invoke("trigger_sync");
         if (error) throw error;
 
         // Aguarda ~25s para o GitHub Actions correr o Python e atualizar o Supabase
